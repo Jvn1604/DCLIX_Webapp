@@ -22,6 +22,7 @@ function notify_signup(array $r): void
     $company = "New club registration waiting for approval.\n\n"
         . "Club: {$r['clubName']}\nClub code: {$r['clubCode']}\nPlan: {$r['plan']} ({$amount})\nSport: {$r['sport']}\n"
         . "Head instructor: {$r['headInstructor']}\nPhone: {$r['phone']}\nEmail: {$r['email']}\n"
+        . (!empty($r['admins']) ? 'Admin: ' . implode(', ', $r['admins']) . "\n" : "Admin: none\n")
         . ($r['promoCode'] !== '' ? "Promo code: {$r['promoCode']}\n" : '')
         . "Reference: {$r['ref']}\n\nPlease approve it in the MAClub portal.";
 

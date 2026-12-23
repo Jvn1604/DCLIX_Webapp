@@ -43,6 +43,30 @@
       var v = planSel.value.split('-'); plan = v[0]; billing = v[1];
       try { history.replaceState(null, '', '?sport=' + sportId + '&plan=' + plan + '&billing=' + billing); } catch (e) {}
     });
+    // admin rows: at least one unless "no admin" is ticked
+    var MAX_ADMINS = 5, adminNo = 0;
+    var noAdmin = $('#noAdmin'), adminBox = $('#adminBox'), adminList = $('#adminList'), addBtn = $('#addAdmin');
+    function refreshAdmins() {
+      var rows = $$('.admin-row', adminList);
+      rows.forEach(function (r) { $('.admin-x', r).hidden = rows.length === 1; });
+      addBtn.hidden = rows.length >= MAX_ADMINS;
+    }
+    function addAdmin() {
+      var n = ++adminNo, row = document.createElement('div');
+      row.className = 'fgrid admin-row';
+      row.innerHTML = '<div><label class="lbl" for="adminName' + n + '">Admin Name</label><input class="input admin-name" id="adminName' + n + '" maxlength="100" autocomplete="off" /></div>' +
+        '<div><label class="lbl" for="adminPhone' + n + '">Admin WhatsApp No.</label><input class="input admin-phone" id="adminPhone' + n + '" inputmode="tel" maxlength="15" placeholder="e.g. 123456789" autocomplete="off" /></div>' +
+        '<button class="btn-ghost admin-x" type="button">Remove</button>';
+      $('.admin-x', row).addEventListener('click', function () { row.remove(); refreshAdmins(); });
+      adminList.appendChild(row);
+      refreshAdmins();
+      return row;
+    }
+    addBtn.addEventListener('click', function () { $('.admin-name', addAdmin()).focus(); });
+    noAdmin.addEventListener('change', function () { adminBox.hidden = noAdmin.checked; });
+    addAdmin();
+    adminBox.hidden = noAdmin.checked;
+
     // api field -> input id
     var FIELD_IDS = { ssmFile: 'ssmDrop', regNo: 'regNo', username: 'username', branch: 'branch', clubCode: 'clubCode', clubName: 'clubName', headInstructor: 'headInstructor', sport: 'clubType', whatsapp: 'whatsapp', email: 'clubEmail', password: 'pw', password2: 'pw2', promoCode: 'promoCode', terms: 'termsRow', plan: 'planSel' };
     // one key per form, so a double click or retry doesnt make 2 orders in the portal
@@ -111,6 +135,13 @@
       var pw = $('#pw').value;
       if (pw.length < 8 || !/[A-Z]/.test(pw) || !/[a-z]/.test(pw) || !/[0-9]/.test(pw)) errs.password = 'Use at least 8 characters with upper-case, lower-case and a number.';
       if (pw !== $('#pw2').value) errs.password2 = 'Passwords do not match.';
+      var admins = [];
+      if (!noAdmin.checked) $$('.admin-row', adminList).forEach(function (row) {
+        var name = $('.admin-name', row), phone = $('.admin-phone', row);
+        if (name.value.trim().length < 2) errs[name.id] = 'Enter the admin name, or tick "We don’t have an admin".';
+        if (!/^[0-9 -]{6,15}$/.test(phone.value.trim())) errs[phone.id] = 'Please enter a valid phone number.';
+        admins.push({ name: name.value.trim(), phone: phone.value.trim() });
+      });
       // the portal needs these too
       if (v('headInstructor').length < 2) errs.headInstructor = 'Please enter the head instructor name.';
       if (!/^[0-9 -]{6,15}$/.test(v('whatsapp'))) errs.whatsapp = 'Please enter a valid phone number.';
@@ -118,7 +149,7 @@
       if (Object.keys(errs).length) return showErrors(errs);
       btn.disabled = true; btn.textContent = 'Saving…';
       window.dclixApi('signup.php', { body: {
-        plan: plan, billing: billing, clubCode: v('clubCode'), username: v('username'), branch: v('branch'), regNo: v('regNo'), clubName: v('clubName'), headInstructor: v('headInstructor'),
+        plan: plan, billing: billing, clubCode: v('clubCode'), username: v('username'), branch: v('branch'), regNo: v('regNo'), clubName: v('clubName'), headInstructor: v('headInstructor'), admins: admins,
         sport: typeSel.value, sportName: sport ? sport.name : '', address1: v('address1'), address2: v('address2'), state: v('state'),
         country: $('#country').value, phoneCode: $('#phoneCode').value, whatsapp: v('whatsapp'), email: v('clubEmail'), password: pw,
         promoCode: v('promoCode'), acceptedTerms: true, requestKey: key

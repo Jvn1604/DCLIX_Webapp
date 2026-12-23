@@ -25,6 +25,12 @@ $f = [
 ];
 $password = is_string($in['password'] ?? null) ? $in['password'] : '';
 $terms = ($in['acceptedTerms'] ?? false) === true;
+// optional admins (max 5). portal has no field for them, so they only go in the emails
+$admins = [];
+foreach (array_slice(is_array($in['admins'] ?? null) ? $in['admins'] : [], 0, 5) as $a) {
+    if (!is_array($a)) continue;
+    $admins[] = ['name' => trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', str_in($a, 'name', 100))), 'phone' => ltrim(preg_replace('/\D/', '', str_in($a, 'phone', 30)), '0')];
+}
 // same key on a retry = same order
 $key = str_in($in, 'requestKey', 80);
 if (!preg_match('/^[A-Za-z0-9_-]{8,80}$/', $key)) $key = bin2hex(random_bytes(16));
@@ -44,6 +50,8 @@ if (!valid_email($f['email']) || strlen($f['email']) > 50) $errors['email'] = 'P
 if (strlen($phone) < 6 || strlen($phone) > 15) $errors['whatsapp'] = 'Please enter a valid phone number.';
 if (strlen($password) < 8 || strlen($password) > 50 || !preg_match('/[A-Z]/', $password) || !preg_match('/[a-z]/', $password) || !preg_match('/\d/', $password))
     $errors['password'] = 'Use 8–50 characters with upper-case, lower-case and a number.';
+foreach ($admins as $a)
+    if (mb_strlen($a['name']) < 2 || strlen($a['phone']) < 6 || strlen($a['phone']) > 15) $errors['admins'] = 'Please check each admin\'s name and phone number.';
 if (!$terms) $errors['terms'] = 'Please accept the terms to continue.';
 if ($errors) fail('Please fix the highlighted fields.', 422, ['fields' => $errors]);
 
@@ -70,6 +78,7 @@ if (!empty($res['payment']['url'])) $out['url'] = $res['payment']['url'];
 // new registration: email + whatsapp the client and the company, after the reply
 json_out_then($out, fn() => notify_signup([
     'ref' => $out['ref'], 'clubName' => $f['clubName'], 'clubCode' => $f['clubCode'], 'headInstructor' => $f['headInstructor'],
-    'email' => $f['email'], 'phone' => ltrim($code, '+') . $phone, 'sport' => str_in($in, 'sportName', 60) ?: $f['sport'],
+    'email' => $f['email'], 'phone' => ltrim($code, '+') . $phone,
+    'admins' => array_map(fn($a) => $a['name'] . ' (' . ltrim($code, '+') . $a['phone'] . ')', $admins), 'sport' => str_in($in, 'sportName', 60) ?: $f['sport'],
     'plan' => PLAN_NAMES[$f['plan']][0] . ' (monthly)', 'amount' => PLAN_NAMES[$f['plan']][1], 'promoCode' => $f['promoCode'],
 ]));

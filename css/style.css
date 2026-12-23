@@ -2012,3 +2012,9 @@ html.light .c-map { box-shadow: 0 20px 44px rgba(17,12,4,.10); }
   .h-pains::-webkit-scrollbar, .h-quotes::-webkit-scrollbar, .h-trust-grid::-webkit-scrollbar { display: none; }
   .h-pains > *, .h-quotes > *, .h-trust-grid > * { scroll-snap-align: start; min-width: 0; }
 }
+
+/* admin rows on club signup */
+#adminBox { margin-top: 24px; }
+#adminBox[hidden], .admin-x[hidden], #addAdmin[hidden] { display: none; }
+.admin-row { margin-bottom: 24px; }
+.admin-x { justify-self: start; grid-column: 1 / -1; padding: 6px 18px; font-size: 13px; }
